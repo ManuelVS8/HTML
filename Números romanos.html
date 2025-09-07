@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Los números romanos — compacto + sonido nativo</title>
+    <style>
+        /* Estilos generales */
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --success-color: #2ecc71;
+            --error-color: #e74c3c;
+            --light-bg: #f9f9f9;
+            --border-color: #ddd;
+            --box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: var(--light-bg);
+            color: var(--secondary-color);
+            line-height: 1.6;
+            padding: 16px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 760px;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: var(--box-shadow);
+            padding: 22px;
+            margin-bottom: 16px;
+            position: relative;
+        }
+        h1, h2 {
+            text-align: center;
+            margin-bottom: 14px;
+            color: var(--primary-color);
+        }
+        h1 { font-size: 2.2rem; }
+        h2 { font-size: 1.8rem; }
+
+        /* Pantallas */
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* Botones */
+        .btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            font-size: 0.98rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: var(--transition);
+            margin: 4px;
+            display: inline-block;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:hover { background-color: #2980b9; transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn-success { background-color: var(--success-color); }
+        .btn-success:hover { background-color: #27ae60; }
+        .btn-icon { padding: 10px 14px; font-size: 1.15rem; }
+
+        /* Pantalla de inicio */
+        .start-screen { text-align: center; }
+        .start-screen p {
+            font-size: 1.05rem;
+            margin: 14px 0;
+            padding: 10px;
+            background-color: #eaf2f8;
+            border-radius: 8px;
+            border-left: 5px solid var(--primary-color);
+        }
+
+        /* Barra de progreso */
+        .progress-container {
+            width: 100%;
+            height: 14px;
+            background-color: #f0f0f0;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            overflow: hidden;
+        }
+        .progress-bar { height: 100%; background-color: var(--primary-color); width: 0%; transition: width 0.4s ease; }
+        .progress-text { text-align: center; margin-bottom: 6px; font-weight: 600; }
+
+        /* Controles */
+        .game-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+        .timer {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 18px;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        .help-btn, .sound-btn {
+            width: 36px; height: 36px; border-radius: 50%; background-color: var(--primary-color);
+            color: white; border: none; font-size: 1.2rem; cursor: pointer; display: flex;
+            align-items: center; justify-content: center; transition: var(--transition);
+        }
+        .help-btn:hover, .sound-btn:hover { background-color: #2980b9; transform: scale(1.06); }
+
+        /* Modal ayuda */
+        .modal { display: none; position: fixed; inset: 0; background-color: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content {
+            background-color: white; padding: 22px; border-radius: 10px; max-width: 600px; width: 92%;
+            max-height: 80vh; overflow-y: auto; position: relative;
+        }
+        .close-modal { position: absolute; top: 12px; right: 12px; font-size: 1.4rem; cursor: pointer; color: #777; }
+        .modal h3 { color: var(--primary-color); margin-bottom: 10px; }
+        .modal ul { margin-left: 18px; margin-bottom: 10px; }
+        .modal li { margin-bottom: 6px; }
+
+        /* Juego 1: Arábigo a Romano */
+        .instruction { text-align: center; font-size: 1rem; margin: 10px 0; color: #555; font-style: italic; }
+        .example { text-align: center; font-size: 1rem; margin: 4px 0 10px; color: #333; font-weight: bold; }
+        .arabic-number { font-size: 2.1rem; text-align: center; margin: 12px 0; font-weight: bold; }
+
+        .decomposition {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 10px 0 12px;
+            gap: 6px;
+        }
+        .decomposition-box {
+            width: 64px;
+            height: 64px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.25rem; font-weight: bold; cursor: pointer; transition: var(--transition);
+            padding: 2px;
+        }
+        .decomposition-box.active { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(52,152,219,0.25); }
+        .decomposition-box.correct { background-color: rgba(46,204,113,0.18); border-color: var(--success-color); }
+        .decomposition-box.incorrect { background-color: rgba(231,76,60,0.18); border-color: var(--error-color); }
+        .plus-sign { display: flex; align-items: center; font-size: 1.2rem; font-weight: bold; color: #777; padding: 0 2px; }
+
+        .roman-input { margin: 12px 0; text-align: center; }
+        .roman-input-box {
+            width: 100%; max-width: 280px; height: 48px;
+            border: 2px solid var(--border-color); border-radius: 8px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; font-weight: bold; text-transform: uppercase;
+            cursor: pointer; transition: var(--transition); padding: 2px 6px;
+        }
+        .roman-input-box.active { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(52,152,219,0.25); }
+        .roman-input-box.correct { background-color: rgba(46,204,113,0.18); border-color: var(--success-color); }
+        .roman-input-box.incorrect { background-color: rgba(231,76,60,0.18); border-color: var(--error-color); }
+
+        /* Bancos */
+        .digit-bank, .symbol-bank {
+            display: flex; justify-content: center; flex-wrap: wrap;
+            margin: 10px 0; gap: 8px;
+        }
+        .digit, .symbol {
+            width: 44px; height: 44px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            font-size: 1.25rem; font-weight: bold; cursor: pointer; transition: var(--transition);
+            background-color: white; padding: 0 2px;
+        }
+        .digit:hover, .symbol:hover { background-color: #f0f0f0; transform: translateY(-2px); }
+        .digit:active, .symbol:active { transform: translateY(0); }
+
+        /* Juego 2 */
+        .roman-number { font-size: 2.1rem; text-align: center; margin: 12px 0; font-weight: bold; }
+        .arabic-input { margin: 12px 0; text-align: center; }
+        .arabic-input-box {
+            width: 100%; max-width: 280px; height: 48px;
+            border: 2px solid var(--primary-color); border-radius: 8px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem; font-weight: bold; box-shadow: 0 0 0 3px rgba(52,152,219,0.25); transition: var(--transition);
+        }
+        .arabic-input-box.correct { background-color: rgba(46,204,113,0.18); border-color: var(--success-color); }
+        .arabic-input-box.incorrect { background-color: rgba(231,76,60,0.18); border-color: var(--error-color); }
+
+        /* Texto de pista y solución */
+        .hint-text { text-align: center; margin: 10px 0; padding: 8px; background-color: #f0f8ff; border-radius: 8px; border-left: 4px solid var(--primary-color); font-size: 0.98rem; }
+        .hint-text strong { font-weight: 700; }
+        .solution {
+            margin-top: 12px;
+            padding: 10px;
+            background-color: #f7f7f7;
+            border-radius: 8px;
+            font-size: 1rem;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* Final */
+        .final-screen { text-align: center; }
+        .trophy { font-size: 4rem; margin: 14px 0; animation: bounce 1s infinite alternate; }
+        @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+        .score { font-size: 1.7rem; margin: 12px 0; font-weight: bold; }
+        .time { font-size: 1.2rem; margin: 8px 0; }
+        .message { font-size: 1.1rem; margin: 12px 0; padding: 10px; border-radius: 8px; }
+        .message.perfect { background-color: rgba(46,204,113,0.2); border-left: 5px solid var(--success-color); }
+        .message.keep-practicing { background-color: rgba(241,196,15,0.2); border-left: 5px solid #f1c40f; }
+        .credits { margin-top: 16px; font-size: 0.95rem; color: #777; }
+
+        /* Confeti */
+        .confetti { position: fixed; width: 10px; height: 10px; position: absolute; animation: confetti-fall 3s linear forwards; z-index: 999; }
+        @keyframes confetti-fall { 0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+
+        /* Responsive afinado */
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            h1 { font-size: 1.9rem; }
+            h2 { font-size: 1.6rem; }
+            .arabic-number, .roman-number { font-size: 1.8rem; }
+            .decomposition-box { width: 56px; height: 56px; font-size: 1.1rem; }
+            .roman-input-box, .arabic-input-box { height: 44px; font-size: 1.3rem; max-width: 260px; }
+            .digit, .symbol { width: 40px; height: 40px; font-size: 1.1rem; }
+            .game-controls { flex-direction: row; gap: 8px; }
+            .progress-container { height: 12px; }
+        }
+        @media (max-width: 480px) {
+            body { padding: 10px; }
+            .container { padding: 12px; }
+            h1 { font-size: 1.6rem; }
+            h2 { font-size: 1.35rem; }
+            .arabic-number, .roman-number { font-size: 1.55rem; }
+            .decomposition { gap: 4px; }
+            .decomposition-box { width: 48px; height: 48px; font-size: 0.98rem; }
+            .plus-sign { font-size: 1rem; padding: 0 1px; }
+            .roman-input-box, .arabic-input-box { height: 40px; font-size: 1.15rem; max-width: 240px; }
+            .digit, .symbol { width: 36px; height: 36px; font-size: 1rem; }
+            .btn { padding: 8px 12px; font-size: 0.9rem; margin: 3px; }
+        }
+
+        /* Pizarra digital */
+        @media (min-width: 1200px) {
+            body { font-size: 1.12rem; }
+            h1 { font-size: 2.6rem; }
+            h2 { font-size: 2.1rem; }
+            .arabic-number, .roman-number { font-size: 2.6rem; }
+            .decomposition-box { width: 86px; height: 86px; font-size: 1.6rem; }
+            .roman-input-box, .arabic-input-box { height: 64px; font-size: 1.9rem; max-width: 340px; }
+            .digit, .symbol { width: 56px; height: 56px; font-size: 1.4rem; }
+            .btn { padding: 12px 20px; font-size: 1.05rem; }
+        }
+
+        /* Respeta preferencia de animaciones reducidas */
+        @media (prefers-reduced-motion: reduce) {
+            * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla de inicio -->
+    <section id="startScreen" class="screen start-screen active">
+        <div class="container">
+            <h1>Los números romanos</h1>
+            <p>Repasa las reglas de los números romanos y supera este reto. ¡Ánimo!</p>
+            <button class="btn" id="startBtn">Comenzar juego</button>
+        </div>
+    </section>
+
+    <!-- Juego 1: Arábigo a Romano -->
+    <section id="game1Screen" class="screen">
+        <div class="container">
+            <h2>Descompón y convierte a romanos</h2>
+            <div class="game-controls">
+                <button class="help-btn" id="helpBtn1">?</button>
+                <div class="timer" id="timer">00:00</div>
+                <button class="sound-btn" id="soundToggle1">🔇</button>
+            </div>
+            <div class="progress-text" id="progressText1">Nivel 1/5</div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar1"></div>
+            </div>
+            <div class="instruction">Descompón en sumandos siguiendo el ejemplo:</div>
+            <div class="example">3461 = 3000 + 400 + 60 + 1</div>
+            <div class="arabic-number" id="arabicNumber">2794</div>
+            <div class="decomposition" id="decomposition"></div>
+            <div class="digit-bank" id="decompDigitBank">
+                <div class="digit" data-digit="0">0</div><div class="digit" data-digit="1">1</div><div class="digit" data-digit="2">2</div><div class="digit" data-digit="3">3</div><div class="digit" data-digit="4">4</div><div class="digit" data-digit="5">5</div><div class="digit" data-digit="6">6</div><div class="digit" data-digit="7">7</div><div class="digit" data-digit="8">8</div><div class="digit" data-digit="9">9</div>
+            </div>
+            <div style="text-align:center;">
+                <button class="btn" id="clearDecompBtn">Limpiar</button>
+                <button class="btn btn-icon" id="backspaceDecompBtn">←</button>
+            </div>
+            <div class="instruction">Escribe el número romano</div>
+            <div class="roman-input">
+                <div class="roman-input-box" id="romanInputBox"></div>
+            </div>
+            <div class="symbol-bank" id="symbolBank">
+                <div class="symbol" data-symbol="M">M</div><div class="symbol" data-symbol="D">D</div><div class="symbol" data-symbol="C">C</div><div class="symbol" data-symbol="L">L</div><div class="symbol" data-symbol="X">X</div><div class="symbol" data-symbol="V">V</div><div class="symbol" data-symbol="I">I</div>
+            </div>
+            <div style="text-align:center;">
+                <button class="btn" id="clearRomanBtn">Limpiar</button>
+                <button class="btn btn-icon" id="backspaceRomanBtn">←</button>
+            </div>
+            <div style="text-align:center; margin-top: 12px;">
+                <button class="btn btn-success" id="checkBtn1">Comprobar</button>
+            </div>
+            <div class="solution" id="solution1" style="display:none;"></div>
+        </div>
+    </section>
+
+    <!-- Juego 2: Romano a Arábigo -->
+    <section id="game2Screen" class="screen">
+        <div class="container">
+            <h2>¿Qué número representa?</h2>
+            <div class="game-controls">
+                <button class="help-btn" id="helpBtn2">?</button>
+                <div class="timer" id="timer2">00:00</div>
+                <button class="sound-btn" id="soundToggle2">🔇</button>
+            </div>
+            <div class="progress-text" id="progressText2">Nivel 1/5</div>
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar2"></div>
+            </div>
+            <div class="roman-number" id="romanNumber">MMMDCCXLVIII</div>
+            <div class="instruction">Escribe el número arábigo</div>
+            <div class="arabic-input"><div class="arabic-input-box" id="arabicInputBox"></div></div>
+            <div style="text-align:center;">
+                <button class="btn" id="clearArabicBtn">Limpiar</button>
+                <button class="btn btn-icon" id="backspaceArabicBtn">←</button>
+            </div>
+            <div class="digit-bank" id="digitBank">
+                <div class="digit" data-digit="0">0</div><div class="digit" data-digit="1">1</div><div class="digit" data-digit="2">2</div><div class="digit" data-digit="3">3</div><div class="digit" data-digit="4">4</div><div class="digit" data-digit="5">5</div><div class="digit" data-digit="6">6</div><div class="digit" data-digit="7">7</div><div class="digit" data-digit="8">8</div><div class="digit" data-digit="9">9</div>
+            </div>
+            <div style="text-align:center; margin-top:12px;">
+                <button class="btn btn-success" id="checkBtn2">Comprobar</button>
+            </div>
+            <div class="hint-text">
+                Pista: Los símbolos siempre vienen ordenados de mayor a menor. Si <strong>C</strong>, <strong>X</strong> o <strong>I</strong> van delante de otra mayor, están restando.
+            </div>
+            <div class="solution" id="solution2" style="display:none;"></div>
+        </div>
+    </section>
+
+    <!-- Pantalla final -->
+    <section id="finalScreen" class="screen final-screen">
+        <div class="container">
+            <h1>Los números romanos</h1>
+            <div class="trophy" id="trophy" style="display:none;">🏆</div>
+            <div class="score" id="finalScore">Puntuación: 0%</div>
+            <div class="time" id="finalTime">Tiempo: 00:00</div>
+            <div class="message" id="finalMessage"></div>
+            <button class="btn" id="restartBtn">Jugar de nuevo</button>
+            <div class="credits">Creado por Manuel J. Ventura</div>
+        </div>
+    </section>
+
+    <!-- Modal de ayuda -->
+    <div class="modal" id="helpModal">
+        <div class="modal-content">
+            <span class="close-modal" id="closeModal">&times;</span>
+            <h3>Reglas de los números romanos</h3>
+            <ul>
+                <li><strong>Suma:</strong> Si una letra está a la derecha de otra de igual o mayor valor, se suma (VI = 6).</li>
+                <li><strong>Resta:</strong> I, X, C pueden restar si van delante de una mayor (IV = 4, IX = 9, XL = 40, XC = 90, CD = 400, CM = 900).</li>
+                <li><strong>Repetición:</strong> I, X, C, M se repiten hasta 3 veces. V, L, D no se repiten.</li>
+                <li><strong>Rango:</strong> En este juego: 11 a 3999.</li>
+            </ul>
+            <h3>Ejemplo</h3>
+            <p>27 = 20 + 7 = XX + VII = XXVII</p>
+        </div>
+    </div>
+
+    <script>
+        // ==== Estado del juego ====
+        const gameState = {
+            currentScreen: 'startScreen',
+            currentGame: null,
+            currentLevel: 1,
+            score: 0,
+            totalBoxes: 26,
+            startTime: null,
+            elapsedTime: 0,
+            timerInterval: null,
+            soundEnabled: false,
+            currentArabicNumber: null,
+            currentRomanNumber: null,
+            decompositionBoxes: [],
+            romanInput: '',
+            arabicInput: '',
+            game1Completed: false,
+            game2Completed: false,
+            // Audio
+            audioContext: null,
+            activeBoxIndex: null,
+            romanBoxActive: false,
+            game1Levels: [],
+            game2Levels: []
+        };
+
+        // ==== DOM ====
+        const screens = {
+            startScreen: document.getElementById('startScreen'),
+            game1Screen: document.getElementById('game1Screen'),
+            game2Screen: document.getElementById('game2Screen'),
+            finalScreen: document.getElementById('finalScreen')
+        };
+        const elements = {
+            startBtn: document.getElementById('startBtn'),
+            helpBtn1: document.getElementById('helpBtn1'),
+            helpBtn2: document.getElementById('helpBtn2'),
+            helpModal: document.getElementById('helpModal'),
+            closeModal: document.getElementById('closeModal'),
+            timer: document.getElementById('timer'),
+            timer2: document.getElementById('timer2'),
+            progressText1: document.getElementById('progressText1'),
+            progressText2: document.getElementById('progressText2'),
+            progressBar1: document.getElementById('progressBar1'),
+            progressBar2: document.getElementById('progressBar2'),
+            arabicNumber: document.getElementById('arabicNumber'),
+            romanNumber: document.getElementById('romanNumber'),
+            decomposition: document.getElementById('decomposition'),
+            romanInputBox: document.getElementById('romanInputBox'),
+            arabicInputBox: document.getElementById('arabicInputBox'),
+            symbolBank: document.getElementById('symbolBank'),
+            digitBank: document.getElementById('digitBank'),
+            decompDigitBank: document.getElementById('decompDigitBank'),
+            clearRomanBtn: document.getElementById('clearRomanBtn'),
+            clearDecompBtn: document.getElementById('clearDecompBtn'),
+            clearArabicBtn: document.getElementById('clearArabicBtn'),
+            backspaceRomanBtn: document.getElementById('backspaceRomanBtn'),
+            backspaceDecompBtn: document.getElementById('backspaceDecompBtn'),
+            backspaceArabicBtn: document.getElementById('backspaceArabicBtn'),
+            checkBtn1: document.getElementById('checkBtn1'),
+            checkBtn2: document.getElementById('checkBtn2'),
+            finalScore: document.getElementById('finalScore'),
+            finalTime: document.getElementById('finalTime'),
+            finalMessage: document.getElementById('finalMessage'),
+            trophy: document.getElementById('trophy'),
+            restartBtn: document.getElementById('restartBtn'),
+            soundToggle1: document.getElementById('soundToggle1'),
+            soundToggle2: document.getElementById('soundToggle2'),
+            solution1: document.getElementById('solution1'),
+            solution2: document.getElementById('solution2')
+        };
+
+        // ==== AUDIO NATIVO (Web Audio API) ====
+        function ensureAudio() {
+            if (!gameState.audioContext) {
+                gameState.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (gameState.audioContext.state === 'suspended') {
+                gameState.audioContext.resume();
+            }
+        }
+
+        function beep({freq=440, type='sine', time=0, duration=0.18, volume=0.3}) {
+            if (!gameState.soundEnabled) return;
+            ensureAudio();
+            const ctx = gameState.audioContext;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + time);
+            gain.gain.setValueAtTime(0.00001, ctx.currentTime + time);
+            gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + time + 0.01);
+            gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + time + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + time);
+            osc.stop(ctx.currentTime + time + duration + 0.02);
+        }
+
+        const Sounds = {
+            success() {
+                // Arpegio C4-E4-G4
+                beep({freq:261.63, type:'sine', time:0.00, duration:0.16});
+                beep({freq:329.63, type:'sine', time:0.12, duration:0.16});
+                beep({freq:392.00, type:'sine', time:0.24, duration:0.20});
+                if ('vibrate' in navigator) navigator.vibrate(50);
+            },
+            error() {
+                // Tono grave con diente de sierra + mini caida
+                beep({freq:200, type:'sawtooth', time:0.00, duration:0.25, volume:0.35});
+                beep({freq:160, type:'sawtooth', time:0.12, duration:0.22, volume:0.28});
+                if ('vibrate' in navigator) navigator.vibrate(100);
+            },
+            victory() {
+                // Pequeña melodía
+                const base = 0.0;
+                beep({freq:261.63, time:base+0.00, duration:0.22});
+                beep({freq:329.63, time:base+0.00, duration:0.22});
+                beep({freq:392.00, time:base+0.00, duration:0.22});
+                beep({freq:329.63, time:base+0.35, duration:0.22});
+                beep({freq:392.00, time:base+0.35, duration:0.22});
+                beep({freq:523.25, time:base+0.35, duration:0.22});
+                beep({freq:392.00, time:base+0.70, duration:0.22});
+                beep({freq:523.25, time:base+0.70, duration:0.22});
+                beep({freq:659.25, time:base+0.70, duration:0.35});
+                if ('vibrate' in navigator) navigator.vibrate([200,100,200]);
+            }
+        };
+
+        // ==== Navegación ====
+        function showScreen(screenId) {
+            Object.values(screens).forEach(s => s.classList.remove('active'));
+            screens[screenId].classList.add('active');
+            gameState.currentScreen = screenId;
+        }
+
+        // ==== Cronómetro ====
+        function startTimer() {
+            gameState.startTime = Date.now() - gameState.elapsedTime;
+            gameState.timerInterval = setInterval(updateTimer, 1000);
+        }
+        function updateTimer() {
+            gameState.elapsedTime = Date.now() - gameState.startTime;
+            const totalSeconds = Math.floor(gameState.elapsedTime / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            const t = `${String(minutes).padStart(2,'0')}:${String(seconds).padStart(2,'0')}`;
+            if (gameState.currentScreen === 'game1Screen') { elements.timer.textContent = t; }
+            else if (gameState.currentScreen === 'game2Screen') { elements.timer2.textContent = t; }
+        }
+        function pauseTimer() { clearInterval(gameState.timerInterval); }
+        function resumeTimer() { startTimer(); }
+        function stopTimer() { clearInterval(gameState.timerInterval); gameState.elapsedTime = Date.now() - gameState.startTime; }
+
+        // ==== Generación de números ====
+        function generateArabicNumber(level) {
+            let min, max, has = false;
+            switch (level) {
+                case 1: min = 11; max = 99; break;
+                case 2: min = 101; max = 999; break;
+                case 3: min = 101; max = 999; has = '4'; break;
+                case 4: min = 1001; max = 3999; break;
+                case 5: min = 1001; max = 3999; has = '9'; break;
+            }
+            let n;
+            do { n = Math.floor(Math.random()*(max-min+1))+min; } while (has && !n.toString().includes(has));
+            return n;
+        }
+        function generateRomanNumber(level) {
+            let min, max;
+            switch (level) {
+                case 1: min = 11; max = 99; break;
+                case 2: case 3: min = 101; max = 999; break;
+                case 4: case 5: min = 1001; max = 3999; break;
+            }
+            let number;
+            do { number = Math.floor(Math.random()*(max-min+1))+min; } while (!isValidRomanNumber(arabicToRoman(number)));
+            return arabicToRoman(number);
+        }
+
+        // ==== Conversión ====
+        function arabicToRoman(num) {
+            const map = [
+                { value: 1000, symbol: 'M' },{ value: 900, symbol: 'CM' },
+                { value: 500, symbol: 'D' },{ value: 400, symbol: 'CD' },
+                { value: 100, symbol: 'C' },{ value: 90, symbol: 'XC' },
+                { value: 50, symbol: 'L' },{ value: 40, symbol: 'XL' },
+                { value: 10, symbol: 'X' },{ value: 9, symbol: 'IX' },
+                { value: 5, symbol: 'V' },{ value: 4, symbol: 'IV' },
+                { value: 1, symbol: 'I' }
+            ];
+            let res = '';
+            for (const n of map) {
+                while (num >= n.value) { res += n.symbol; num -= n.value; }
+            }
+            return res;
+        }
+        function romanToArabic(roman) {
+            const map = { I:1, V:5, X:10, L:50, C:100, D:500, M:1000 };
+            let res = 0, prev = 0;
+            for (let i = roman.length-1; i >= 0; i--) {
+                const v = map[roman[i]];
+                if (v < prev) res -= v; else res += v;
+                prev = v;
+            }
+            return res;
+        }
+        function isValidRomanNumber(roman) {
+            if (!/^[IVXLCDM]+$/.test(roman)) return false;
+            const invalidReps = [/IIII/,/XXXX/,/CCCC/,/MMMM/,/VV/,/LL/,/DD/];
+            for (const p of invalidReps) if (p.test(roman)) return false;
+            const invalidSubs = [/IL/,/IC/,/ID/,/IM/,/XD/,/XM/,/VX/,/VL/,/VC/,/VD/,/VM/,/LC/,/LD/,/LM/,/DM/];
+            for (const p of invalidSubs) if (p.test(roman)) return false;
+            return true;
+        }
+
+        // ==== Descomposición ====
+        function decomposeNumber(num) {
+            const s = String(num); const L = s.length; const d = [];
+            if (L === 4) { d.push(+s[0]*1000, +s[1]*100, +s[2]*10, +s[3]); }
+            else if (L === 3) { d.push(+s[0]*100, +s[1]*10, +s[2]); }
+            else if (L === 2) { d.push(+s[0]*10, +s[1]); }
+            return d;
+        }
+
+        // ==== Juego 1 ====
+        function initGame1() {
+            gameState.currentGame = 1;
+            gameState.currentLevel = 1;
+            gameState.game1Completed = false;
+            gameState.game1Levels = [1,2,3,4,5]; shuffleArray(gameState.game1Levels);
+            elements.progressBar1.style.width = '0%';
+            elements.progressText1.textContent = `Nivel 1/5`;
+            startGame1Level();
+        }
+        function startGame1Level() {
+            const levelType = gameState.game1Levels[gameState.currentLevel-1];
+            gameState.currentArabicNumber = generateArabicNumber(levelType);
+            elements.arabicNumber.textContent = gameState.currentArabicNumber;
+            const decomposition = decomposeNumber(gameState.currentArabicNumber);
+            gameState.decompositionBoxes = Array(decomposition.length).fill('');
+            gameState.activeBoxIndex = null; gameState.romanBoxActive = false;
+            elements.decomposition.innerHTML = '';
+            for (let i=0;i<decomposition.length;i++) {
+                const box = document.createElement('div');
+                box.className = 'decomposition-box'; box.dataset.index = i;
+                elements.decomposition.appendChild(box);
+                if (i < decomposition.length-1) {
+                    const plus = document.createElement('div');
+                    plus.className = 'plus-sign'; plus.textContent = '+';
+                    elements.decomposition.appendChild(plus);
+                }
+            }
+            gameState.romanInput=''; elements.romanInputBox.textContent=''; elements.romanInputBox.className='roman-input-box';
+            elements.solution1.style.display='none';
+            const progress = (gameState.currentLevel-1)*20;
+            elements.progressBar1.style.width = `${progress}%`;
+            elements.progressText1.textContent = `Nivel ${gameState.currentLevel}/5`;
+            elements.checkBtn1.textContent = 'Comprobar'; elements.checkBtn1.disabled = false; elements.checkBtn1.onclick = checkGame1Answer;
+        }
+
+        // ==== Juego 2 ====
+        function initGame2() {
+            gameState.currentGame = 2;
+            gameState.currentLevel = 1;
+            gameState.game2Completed = false;
+            gameState.game2Levels = [1,2,2,3,3];
+            shuffleArray(gameState.game2Levels);
+            elements.progressBar2.style.width = '0%';
+            elements.progressText2.textContent = `Nivel 1/5`;
+            startGame2Level();
+        }
+        function startGame2Level() {
+            const levelType = gameState.game2Levels[gameState.currentLevel-1];
+            gameState.currentRomanNumber = generateRomanNumber(levelType);
+            elements.romanNumber.textContent = gameState.currentRomanNumber;
+            gameState.arabicInput=''; elements.arabicInputBox.textContent=''; elements.arabicInputBox.className='arabic-input-box';
+            elements.solution2.style.display='none';
+            const progress = (gameState.currentLevel-1)*20;
+            elements.progressBar2.style.width = `${progress}%`;
+            elements.progressText2.textContent = `Nivel ${gameState.currentLevel}/5`;
+            elements.checkBtn2.textContent = 'Comprobar'; elements.checkBtn2.disabled = false; elements.checkBtn2.onclick = checkGame2Answer;
+        }
+
+        // ==== Validación ====
+        function checkGame1Answer() {
+            pauseTimer();
+            const correctDecomposition = decomposeNumber(gameState.currentArabicNumber);
+            const correctRoman = arabicToRoman(gameState.currentArabicNumber);
+            let decompCorrect = true;
+            const decompBoxes = elements.decomposition.querySelectorAll('.decomposition-box');
+            for (let i=0;i<correctDecomposition.length;i++) {
+                const userValue = gameState.decompositionBoxes[i] || '';
+                const correctValue = String(correctDecomposition[i]);
+                const normalizedUserValue = userValue === '' ? '0' : userValue;
+                const normalizedCorrectValue = correctValue === '0' ? '0' : correctValue;
+                if (normalizedUserValue !== normalizedCorrectValue) { decompCorrect = false; decompBoxes[i].classList.add('incorrect'); }
+                else { decompBoxes[i].classList.add('correct'); }
+            }
+            const romanCorrect = gameState.romanInput === correctRoman;
+            if (romanCorrect) { elements.romanInputBox.classList.add('correct'); } else { elements.romanInputBox.classList.add('incorrect'); }
+
+            const romanParts = [];
+            for (let i=0;i<correctDecomposition.length;i++) if (correctDecomposition[i] > 0) romanParts.push(arabicToRoman(correctDecomposition[i]));
+            elements.solution1.textContent = `${gameState.currentArabicNumber} = ${correctDecomposition.join(' + ')} = ${romanParts.join(' + ')} = ${correctRoman}`;
+            elements.solution1.style.display = 'block';
+
+            if (decompCorrect) gameState.score += correctDecomposition.length;
+            if (romanCorrect) gameState.score += 1;
+
+            elements.checkBtn1.textContent = 'Continuar';
+            elements.checkBtn1.onclick = nextGame1Level;
+
+            if (decompCorrect && romanCorrect) Sounds.success(); else Sounds.error();
+        }
+        function nextGame1Level() {
+            gameState.currentLevel++;
+            if (gameState.currentLevel > 5) { gameState.game1Completed = true; showScreen('game2Screen'); initGame2(); resumeTimer(); }
+            else { startGame1Level(); resumeTimer(); }
+        }
+        function checkGame2Answer() {
+            pauseTimer();
+            const correctArabic = romanToArabic(gameState.currentRomanNumber);
+            const userArabic = parseInt(gameState.arabicInput) || 0;
+            const ok = userArabic === correctArabic;
+            if (ok) { elements.arabicInputBox.classList.add('correct'); gameState.score += 1; }
+            else { elements.arabicInputBox.classList.add('incorrect'); }
+            elements.solution2.textContent = `${gameState.currentRomanNumber} = ${correctArabic}`;
+            elements.solution2.style.display = 'block';
+            elements.checkBtn2.textContent = 'Continuar';
+            elements.checkBtn2.onclick = nextGame2Level;
+            if (ok) Sounds.success(); else Sounds.error();
+        }
+        function nextGame2Level() {
+            gameState.currentLevel++;
+            if (gameState.currentLevel > 5) { gameState.game2Completed = true; showFinalScreen(); }
+            else { startGame2Level(); resumeTimer(); }
+        }
+
+        // ==== Final ====
+        function showFinalScreen() {
+            stopTimer();
+            showScreen('finalScreen');
+            const percentage = Math.round((gameState.score / gameState.totalBoxes) * 100);
+            elements.finalScore.textContent = `Puntuación: ${percentage}%`;
+            const totalSeconds = Math.floor(gameState.elapsedTime / 1000);
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            elements.finalTime.textContent = `Tiempo: ${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            if (percentage === 100) {
+                elements.trophy.style.display = 'block';
+                elements.finalMessage.textContent = '¡Perfecto!';
+                elements.finalMessage.className = 'message perfect';
+                setTimeout(() => { Sounds.victory(); }, 400);
+                createConfetti();
+            } else {
+                elements.trophy.style.display = 'none';
+                elements.finalMessage.textContent = '¡Sigue practicando!';
+                elements.finalMessage.className = 'message keep-practicing';
+            }
+        }
+
+        // ==== Confeti ====
+        function createConfetti() {
+            const colors = ['#f44336','#e91e63','#9c27b0','#673ab7','#3f51b5','#2196f3','#03a9f4','#00bcd4','#009688','#4caf50','#8bc34a','#cddc39','#ffeb3b','#ffc107','#ff9800','#ff5722'];
+            const shapes = ['circle','square','triangle','star'];
+            for (let i=0;i<90;i++) {
+                setTimeout(()=>{
+                    const c = document.createElement('div'); c.className='confetti';
+                    c.style.left = `${Math.random()*100}%`;
+                    c.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+                    const shape = shapes[Math.floor(Math.random()*shapes.length)];
+                    if (shape === 'circle') { c.style.borderRadius='50%'; }
+                    else if (shape === 'triangle') {
+                        c.style.width='0'; c.style.height='0'; c.style.backgroundColor='transparent';
+                        c.style.borderLeft='5px solid transparent'; c.style.borderRight='5px solid transparent';
+                        c.style.borderBottom=`10px solid ${colors[Math.floor(Math.random()*colors.length)]}`;
+                    } else if (shape === 'star') {
+                        c.style.width='0'; c.style.height='0'; c.style.backgroundColor='transparent';
+                        c.style.borderLeft='5px solid transparent'; c.style.borderRight='5px solid transparent';
+                        c.style.borderBottom=`10px solid ${colors[Math.floor(Math.random()*colors.length)]}`;
+                        c.style.position='relative'; c.style.transform='rotate(35deg)';
+                        const s2 = document.createElement('div');
+                        s2.style.width='0'; s2.style.height='0'; s2.style.backgroundColor='transparent';
+                        s2.style.borderLeft='5px solid transparent'; s2.style.borderRight='5px solid transparent';
+                        s2.style.borderBottom=`10px solid ${colors[Math.floor(Math.random()*colors.length)]}`;
+                        s2.style.position='absolute'; s2.style.top='0'; s2.style.left='0'; s2.style.transform='rotate(70deg)';
+                        c.appendChild(s2);
+                    }
+                    const size = Math.random()*9 + 5;
+                    c.style.width=`${size}px`; c.style.height=`${size}px`;
+                    c.style.animationDuration = `${Math.random()*2.5 + 2}s`;
+                    document.body.appendChild(c);
+                    setTimeout(()=>c.remove(), 4500);
+                }, i*28);
+            }
+        }
+
+        // ==== Utilidades ====
+        function shuffleArray(arr) { for (let i=arr.length-1;i>0;i--) { const j = Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } }
+        function restartGame() {
+            document.querySelectorAll('.confetti').forEach(c=>c.remove());
+            gameState.score=0; gameState.elapsedTime=0; gameState.currentLevel=1; gameState.game1Completed=false; gameState.game2Completed=false;
+            showScreen('startScreen');
+        }
+
+        // ==== Eventos ====
+        elements.startBtn.addEventListener('click', () => { showScreen('game1Screen'); initGame1(); startTimer(); });
+        elements.helpBtn1.addEventListener('click', () => { elements.helpModal.style.display='flex'; });
+        elements.helpBtn2.addEventListener('click', () => { elements.helpModal.style.display='flex'; });
+        elements.closeModal.addEventListener('click', () => { elements.helpModal.style.display='none'; });
+        elements.clearRomanBtn?.addEventListener('click', () => { gameState.romanInput=''; elements.romanInputBox.textContent=''; elements.romanInputBox.className='roman-input-box'; });
+        elements.backspaceRomanBtn?.addEventListener('click', () => { if (gameState.romanInput.length>0) { gameState.romanInput=gameState.romanInput.slice(0,-1); elements.romanInputBox.textContent=gameState.romanInput; } });
+        elements.clearDecompBtn?.addEventListener('click', () => { if (gameState.activeBoxIndex !== null) { gameState.decompositionBoxes[gameState.activeBoxIndex]=''; const boxes = elements.decomposition.querySelectorAll('.decomposition-box'); boxes[gameState.activeBoxIndex].textContent=''; } });
+        elements.backspaceDecompBtn?.addEventListener('click', () => { if (gameState.activeBoxIndex !== null && gameState.decompositionBoxes[gameState.activeBoxIndex].length>0) { gameState.decompositionBoxes[gameState.activeBoxIndex]=gameState.decompositionBoxes[gameState.activeBoxIndex].slice(0,-1); const boxes = elements.decomposition.querySelectorAll('.decomposition-box'); boxes[gameState.activeBoxIndex].textContent=gameState.decompositionBoxes[gameState.activeBoxIndex]; } });
+        elements.clearArabicBtn?.addEventListener('click', () => { gameState.arabicInput=''; elements.arabicInputBox.textContent=''; elements.arabicInputBox.className='arabic-input-box'; });
+        elements.backspaceArabicBtn?.addEventListener('click', () => { if (gameState.arabicInput.length>0) { gameState.arabicInput=gameState.arabicInput.slice(0,-1); elements.arabicInputBox.textContent=gameState.arabicInput; } });
+        elements.restartBtn.addEventListener('click', restartGame);
+
+        function toggleSound() {
+            gameState.soundEnabled = !gameState.soundEnabled;
+            if (gameState.soundEnabled) ensureAudio();
+            const icon = gameState.soundEnabled ? '🔊' : '🔇';
+            elements.soundToggle1.textContent = icon;
+            elements.soundToggle2.textContent = icon;
+            // Pequeño "pip" al activar para confirmar (no intrusivo)
+            if (gameState.soundEnabled) beep({freq:523.25, duration:0.12, volume:0.2});
+        }
+        elements.soundToggle1.addEventListener('click', toggleSound);
+        elements.soundToggle2.addEventListener('click', toggleSound);
+
+        elements.symbolBank.addEventListener('click', (e) => {
+            if (e.target.classList.contains('symbol') && gameState.romanBoxActive) {
+                gameState.romanInput += e.target.dataset.symbol;
+                elements.romanInputBox.textContent = gameState.romanInput;
+            }
+        });
+        elements.digitBank.addEventListener('click', (e) => {
+            if (e.target.classList.contains('digit')) {
+                gameState.arabicInput += e.target.dataset.digit;
+                elements.arabicInputBox.textContent = gameState.arabicInput;
+            }
+        });
+        elements.decompDigitBank.addEventListener('click', (e) => {
+            if (e.target.classList.contains('digit') && gameState.activeBoxIndex !== null) {
+                const digit = e.target.dataset.digit;
+                const boxes = elements.decomposition.querySelectorAll('.decomposition-box');
+                if (boxes[gameState.activeBoxIndex]) {
+                    gameState.decompositionBoxes[gameState.activeBoxIndex] += digit;
+                    boxes[gameState.activeBoxIndex].textContent = gameState.decompositionBoxes[gameState.activeBoxIndex];
+                }
+            }
+        });
+        elements.decomposition.addEventListener('click', (e) => {
+            if (e.target.classList.contains('decomposition-box')) {
+                document.querySelectorAll('.decomposition-box').forEach(b => b.classList.remove('active'));
+                elements.romanInputBox.classList.remove('active'); gameState.romanBoxActive = false;
+                e.target.classList.add('active'); gameState.activeBoxIndex = parseInt(e.target.dataset.index);
+            }
+        });
+        elements.romanInputBox.addEventListener('click', () => {
+            document.querySelectorAll('.decomposition-box').forEach(b => b.classList.remove('active'));
+            gameState.activeBoxIndex = null;
+            elements.romanInputBox.classList.add('active');
+            gameState.romanBoxActive = true;
+        });
+
+        // Cerrar modal clicando fuera
+        window.addEventListener('click', (e) => { if (e.target === elements.helpModal) elements.helpModal.style.display='none'; });
+    </script>
+</body>
+</html>
